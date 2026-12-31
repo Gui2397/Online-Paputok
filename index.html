@@ -103,9 +103,20 @@ function frame(){
  for(const b of city){c.fillStyle=`rgb(${22+flash*200},${25+flash*140},${55+flash*120})`;c.fillRect(b.x,H-b.h,b.w-3,b.h);c.fillStyle='#ffd27a';for(const[x,y]of b.lit)c.fillRect(b.x+x,H-b.h+y,4,5)}
  flash*=.93;requestAnimationFrame(frame)}
 function dot(x,y,col,r,a){c.globalAlpha=Math.max(0,a);c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,7);c.fill()}
+// ---- fountain ----
+const fb=document.createElement('button');fb.textContent='Fountain';$('go').parentNode.append(fb);
+let drops=[],left=0,running=false;
+function hiss(){if(!audio)return;const r=audio.sampleRate,n=r*6,b=audio.createBuffer(1,n,r),d=b.getChannelData(0);
+ for(let i=0;i<n;i++){const fade=Math.min(1,i/(r*.3),(n-i)/r);d[i]=((Math.random()*2-1)*.25+(Math.random()<.002?(Math.random()*2-1)*2:0))*fade}
+ const s=audio.createBufferSource(),f=audio.createBiquadFilter();s.buffer=b;f.type='highpass';f.frequency.value=2000;
+ s.connect(f).connect(audio.destination);s.start()}
+function spray(){
+ if(left-->0)for(let i=0;i<8;i++)drops.push({x:W/2,y:H-10,vx:(Math.random()-.5)*4,vy:-Math.random()*Math.sqrt(H*.18)-4,col:Math.random()<.6?'#ffd27a':pick(),t:80});
+ drops=drops.filter(q=>{q.x+=q.vx;q.y+=q.vy;q.vy+=.18;dot(q.x,q.y,q.col,2,q.t/50);return --q.t>0});
+ c.globalAlpha=1;running=left>0||drops.length>0;if(running)requestAnimationFrame(spray)}
+fb.onclick=()=>{if(left>0)return;wake();left=360;hiss();if(!running){running=true;spray()}};
+
 showPad();frame();setTimeout(()=>launch(shape('heart')),400);
 </script>
 </body>
 </html>
-
-
