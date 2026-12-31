@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="tl">
+<head>
+<meta charset="utf-8">
+<title>Guhit ni Bathala</title>
+<meta name="claude:search" content="An online fireworks (paputok) toy. Draw a shape or type a word and it explodes in that form over a night city, with sound and a New Year finale.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{color-scheme:dark;--sky:#090b22;--panel:#161a40ee;--ink:#fff;--gold:#ffd27a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html,body{height:100%;margin:0}
+body{background:var(--sky);color:var(--ink);font:15px system-ui,sans-serif;display:flex;flex-direction:column}
+header{text-align:center;padding:10px}
+h1{margin:0;color:var(--gold);font-size:clamp(24px,6vw,40px)}
+header p{margin:2px}
+#sky{flex:1;min-height:0;width:100%;display:block;touch-action:none}
+#panel{background:var(--panel);padding:10px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap;align-items:center}
+#pad{width:130px;height:130px;border:2px dashed var(--gold);border-radius:50%;touch-action:none}
+#tools{display:flex;flex-direction:column;gap:8px;width:min(330px,100%)}
+.row{display:flex;gap:6px}
+button,input{font:inherit;border:0;border-radius:20px;min-height:40px;padding:0 12px}
+button{background:#303773;color:var(--ink);cursor:pointer;flex:1}
+input{flex:1;min-width:0;background:#090b22;color:var(--ink);border:1px solid #6670b8}
+.main{background:var(--gold);color:#090b22;font-weight:700}
+</style>
+</head>
+<body>
+<header><h1>Guhit ni Bathala</h1><p>Iguhit mo. Paputukin mo. Langit ang bahala.</p></header>
+<canvas id="sky" aria-label="Night sky. Tap to launch a firework there."></canvas>
+<div id="panel">
+<canvas id="pad" width="260" height="260" aria-label="Drawing pad"></canvas>
+<div id="tools">
+<div class="row"><button data-s="heart">Puso</button><button data-s="star">Bituin</button><button data-s="smile">Ngiti</button><button id="clear">Burahin</button></div>
+<div class="row"><input id="word" maxlength="10" placeholder="O i-type ang pangalan mo" aria-label="Word to launch"></div>
+<div class="row"><button class="main" id="go">Sindihan!</button><button id="finale">Bagong Taon finale</button></div>
+</div>
+</div>
+<script>
+const $=id=>document.getElementById(id), sky=$('sky'), c=sky.getContext('2d'), pad=$('pad'), p=pad.getContext('2d');
+const COL=['#ff6fae','#ffd27a','#7ee0ff','#a8f08a','#c59bff','#ff8a5c'], pick=()=>COL[Math.random()*COL.length|0];
+let W,H,rockets=[],sparks=[],drawing=[],city=[],audio,flash=0;
+
+function size(){const d=devicePixelRatio||1;W=sky.clientWidth;H=sky.clientHeight;sky.width=W*d;sky.height=H*d;c.setTransform(d,0,0,d,0,0);
+ city=[];for(let x=0;x<W;){const w=30+Math.random()*40,h=25+Math.random()*H*.18;city.push({x,w,h,lit:[...Array(5)].map(()=>[Math.random()*(w-10),Math.random()*(h-10)])});x+=w}}
+addEventListener('resize',size);size();
+
+// ---- shapes: points between -1 and 1 ----
+function shape(name){const a=[];
+ for(let i=0;i<60;i++){const t=i/60*Math.PI*2;
+  if(name=='heart')a.push([Math.sin(t)**3,-(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t))/16]);
+  else if(name=='star'){const k=i/6,j=k|0,f=k-j,v=n=>{const r=n%2?.45:1,g=n*Math.PI/5-Math.PI/2;return[r*Math.cos(g),r*Math.sin(g)]},m=v(j),n=v(j+1);a.push([m[0]+(n[0]-m[0])*f,m[1]+(n[1]-m[1])*f])}
+  else a.push([Math.cos(t),Math.sin(t)]);}
+ if(name=='smile'){for(let i=0;i<20;i++){const t=.5+i/19*2.14;a.push([.6*Math.cos(t),.6*Math.sin(t)])}for(const x of[-.35,.35])for(let y=-.45;y<-.15;y+=.07)a.push([x,y])}
+ return a}
+function textShape(s){const o=document.createElement('canvas'),g=o.getContext('2d');o.width=600;o.height=90;
+ g.font='bold 70px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText(s,300,45,590);
+ const d=g.getImageData(0,0,600,90).data,a=[];
+ for(let y=0;y<90;y+=5)for(let x=0;x<600;x+=5)if(d[(y*600+x)*4+3]>128)a.push([(x-300)/110,(y-45)/110]);
+ return a}
+
+// ---- drawing pad ----
+function showPad(){p.clearRect(0,0,260,260);p.fillStyle='#ffd27a';
+ for(const[x,y]of drawing){p.beginPath();p.arc(130+x*100,130+y*100,5,0,7);p.fill()}
+ if(!drawing.length){p.font='28px system-ui';p.textAlign='center';p.fillText('Gumuhit dito',130,140)}}
+function add(e){const r=pad.getBoundingClientRect(),x=((e.clientX-r.left)/r.width*260-130)/100,y=((e.clientY-r.top)/r.height*260-130)/100,l=drawing.at(-1);
+ if(drawing.length<400&&(!l||Math.hypot(x-l[0],y-l[1])>.07)){drawing.push([x,y]);showPad()}}
+pad.onpointerdown=e=>{pad.setPointerCapture(e.pointerId);$('word').value='';add(e)};
+pad.onpointermove=e=>{if(e.buttons)add(e)};
+document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{$('word').value='';drawing=shape(b.dataset.s);showPad();launch(drawing)});
+$('clear').onclick=()=>{drawing=[];$('word').value='';showPad()};
+
+// ---- sound ----
+function boom(){if(!audio)return;const n=audio.sampleRate*1.2,b=audio.createBuffer(1,n,n/1.2),d=b.getChannelData(0);
+ for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n)**3;
+ const s=audio.createBufferSource(),f=audio.createBiquadFilter(),g=audio.createGain();s.buffer=b;f.type='lowpass';f.frequency.value=900;g.gain.value=.5;
+ s.connect(f).connect(g).connect(audio.destination);s.start()}
+function wake(){try{audio=audio||new AudioContext();audio.resume()}catch(e){}}
+addEventListener('pointerdown',wake);addEventListener('keydown',wake);
+
+// ---- fireworks ----
+function launch(pts,x=W*(.3+Math.random()*.4),y=H*(.25+Math.random()*.15),scale){
+ const s=scale||Math.min(W*.35,H*.25);
+ rockets.push({x,y:H,ty:y,pts,s,col:pick()})}
+function current(){const w=$('word').value.trim();return w?textShape(w):drawing.length?drawing:shape('heart')}
+$('go').onclick=()=>launch(current());
+$('word').onkeydown=e=>{if(e.key=='Enter')launch(current())};
+sky.onpointerdown=e=>{const r=sky.getBoundingClientRect();launch(current(),e.clientX-r.left,e.clientY-r.top)};
+let timers=[];
+$('finale').onclick=()=>{timers.forEach(clearTimeout);
+ const show=['3','2','1','MANIGONG','BAGONG','TAON','2027!'];
+ timers=show.map((w,i)=>setTimeout(()=>{launch(textShape(w),W/2,H*.35,Math.min(W*.18,H*.3));if(i>2)for(const x of[.15,.85])launch(shape(i%2?'star':'heart'),W*x,H*.2,40)},i*1700))};
+
+function frame(){
+ c.globalCompositeOperation='source-over';c.fillStyle='rgba(9,11,34,.25)';c.fillRect(0,0,W,H);
+ c.globalCompositeOperation='lighter';
+ rockets=rockets.filter(r=>{r.y-=Math.max(4,(r.y-r.ty)*.06);dot(r.x+Math.random()*3,r.y,'#ffe9b0',2.5,1);
+  if(r.y>r.ty+4)return true;
+  for(const[x,y]of r.pts)sparks.push({ox:r.x,oy:r.ty,dx:x*r.s,dy:y*r.s,t:0,col:r.col});
+  for(let i=0;i<40;i++){const a=Math.random()*7,k=Math.random()*r.s*1.4;sparks.push({ox:r.x,oy:r.ty,dx:Math.cos(a)*k,dy:Math.sin(a)*k,t:40,col:pick()})}
+  flash=.16;boom();return false});
+ sparks=sparks.filter(s=>{s.t++;const e=1-Math.pow(1-Math.min(s.t/45,1),3),fall=Math.max(0,s.t-70)**2*.02;
+  dot(s.ox+s.dx*e,s.oy+s.dy*e+fall,s.col,2,Math.random()<.04?.2:Math.min(1,(150-s.t)/50));return s.t<150});
+ c.globalCompositeOperation='source-over';c.globalAlpha=1;
+ for(const b of city){c.fillStyle=`rgb(${22+flash*200},${25+flash*140},${55+flash*120})`;c.fillRect(b.x,H-b.h,b.w-3,b.h);c.fillStyle='#ffd27a';for(const[x,y]of b.lit)c.fillRect(b.x+x,H-b.h+y,4,5)}
+ flash*=.93;requestAnimationFrame(frame)}
+function dot(x,y,col,r,a){c.globalAlpha=Math.max(0,a);c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,7);c.fill()}
+showPad();frame();setTimeout(()=>launch(shape('heart')),400);
+</script>
+</body>
+</html>
