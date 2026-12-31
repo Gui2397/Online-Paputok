@@ -30,8 +30,8 @@ input{flex:1;min-width:0;background:#090b22;color:var(--ink);border:1px solid #6
 <canvas id="pad" width="260" height="260" aria-label="Drawing pad"></canvas>
 <div id="tools">
 <div class="row"><button data-s="heart">Puso</button><button data-s="star">Bituin</button><button data-s="smile">Ngiti</button><button id="clear">Burahin</button></div>
-<div class="row"><input id="word" maxlength="10" placeholder="O i-type ang pangalan mo" aria-label="Word to launch"></div>
-<div class="row"><button class="main" id="go">Sindihan!</button><button id="finale">Bagong Taon finale</button></div>
+<div class="row"><input id="word" maxlength="10" placeholder="Type your name" aria-label="Word to launch"></div>
+<div class="row"><button class="main" id="go">Sindihan Mona!</button><button id="finale">Bagong Taon Countdown</button></div>
 </div>
 </div>
 <script>
@@ -86,7 +86,7 @@ $('word').onkeydown=e=>{if(e.key=='Enter')launch(current())};
 sky.onpointerdown=e=>{const r=sky.getBoundingClientRect();launch(current(),e.clientX-r.left,e.clientY-r.top)};
 let timers=[];
 $('finale').onclick=()=>{timers.forEach(clearTimeout);
- const show=['3','2','1','MANIGONG','BAGONG','TAON','2027!'];
+ const show=['3','2','1','HAPPY','NEW','YEAR','2027!'];
  timers=show.map((w,i)=>setTimeout(()=>{launch(textShape(w),W/2,H*.35,Math.min(W*.18,H*.3));if(i>2)for(const x of[.15,.85])launch(shape(i%2?'star':'heart'),W*x,H*.2,40)},i*1700))};
 
 function frame(){
